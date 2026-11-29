@@ -92,12 +92,12 @@ document.querySelectorAll('.work-img').forEach((box) => {
 });
 
 
-// 7. 聯絡表單：用 Bootstrap 的驗證樣式，送出成功就跳出感謝視窗
-//    （這是靜態網頁，沒有後端，所以訊息不會真的寄出）
+// 7. 聯絡表單：透過 Formspree 寄出，成功後跳出感謝視窗
+const FORMSPREE_ID = 'xqpqordk';
 const form = document.getElementById('contactForm');
 const thanksModal = new bootstrap.Modal(document.getElementById('thanksModal'));
 
-form.addEventListener('submit', (e) => {
+form.addEventListener('submit', async (e) => {
   e.preventDefault();
 
   if (!form.checkValidity()) {
@@ -105,10 +105,38 @@ form.addEventListener('submit', (e) => {
     return;
   }
 
-  track('contact_submit', { contact_topic: form.querySelector('select')?.value || '' });
-  thanksModal.show();
-  form.reset();
-  form.classList.remove('was-validated');
+  const btn = form.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  btn.innerHTML = '送出中… <span class="spinner-border spinner-border-sm"></span>';
+
+  const data = {
+    name: form.querySelector('#name').value,
+    email: form.querySelector('#email').value,
+    topic: form.querySelector('#topic').value,
+    reply: form.querySelector('input[name="reply"]:checked').value,
+    message: form.querySelector('#message').value,
+  };
+
+  try {
+    const res = await fetch(`https://formspree.io/f/${FORMSPREE_ID}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (res.ok) {
+      track('contact_submit', { contact_topic: data.topic });
+      thanksModal.show();
+      form.reset();
+      form.classList.remove('was-validated');
+    } else {
+      alert('送出失敗，請稍後再試，或直接寄 Email 給我！');
+    }
+  } catch {
+    alert('網路錯誤，請稍後再試，或直接寄 Email 給我！');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '送出訊息 <i class="bi bi-send"></i>';
+  }
 });
 
 
